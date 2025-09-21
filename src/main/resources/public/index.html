@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Movie Search Autocomplete</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            padding: 20px;
+        }
+        #left {
+            flex: 1;
+            margin-right: 20px;
+        }
+        #right {
+            flex: 1;
+            border: 1px solid #ccc;
+            padding: 10px;
+            min-height: 200px;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        li {
+            padding: 8px;
+            cursor: pointer;
+        }
+        li:hover {
+            background-color: #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+
+<div id="left">
+    <input type="text" id="search" placeholder="Search Movies">
+    <ul id="results"></ul>
+</div>
+
+<div id="right">
+    <h3>Debug Info</h3>
+    <div id="debug">Click on a movie to see explanation</div>
+</div>
+
+<script>
+    const searchInput = document.getElementById('search');
+    const resultsList = document.getElementById('results');
+    const debugDiv = document.getElementById('debug');
+
+    searchInput.addEventListener('input', async () => {
+        const query = searchInput.value.trim();
+        if (!query) {
+            resultsList.innerHTML = '';
+            return;
+        }
+
+        const res = await fetch(`/autocomplete?q=${encodeURIComponent(query)}`);
+        const movies = await res.json();
+
+        resultsList.innerHTML = '';
+        movies.forEach(movie => {
+            const li = document.createElement('li');
+
+            // Show only the title in the list
+            li.textContent = movie.title;
+
+            // When clicked, fetch details using the ID
+            li.addEventListener('click', async () => {
+                const res = await fetch(`/movie?id=${movie.id}`);
+                if (!res.ok) {
+                    debugDiv.textContent = "Error fetching movie details.";
+                    return;
+                }
+                const details = await res.json();
+
+                debugDiv.innerHTML = `
+      <b>${details.title}</b><br>
+      Year: ${details.year || 'N/A'}<br>
+      Runtime: ${details.runtime || 'N/A'} min<br>
+    `;
+            });
+            resultsList.appendChild(li);
+        });
+    });
+</script>
+
+</body>
+</html>
